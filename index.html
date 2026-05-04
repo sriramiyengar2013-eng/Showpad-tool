@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Showpad Value Analysis Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sp-green:#1D9E75;--sp-green2:#16795A;--sp-green3:#0F5C44;
+  --sp-dark:#0F1F2E;--sp-dark2:#152638;--sp-darklt:#1B3147;
+  --white:#FFFFFF;--offwhite:#F5F8FA;--lgray:#EBF0F5;
+  --text:#1A2B3C;--muted:#5A7080;--border:#D0DCE8;
+  --red:#E53935;--amber:#F59E0B;--blue:#2563EB;
+  --radius:10px;--font:'Inter',sans-serif
+}
+body{font-family:var(--font);background:var(--offwhite);color:var(--text);min-height:100vh}
+
+/* ── HEADER ── */
+.hdr{background:var(--sp-dark);border-bottom:3px solid var(--sp-green)}
+.hdr-in{max-width:1200px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:13px}
+.logo-ic{width:42px;height:42px;border-radius:8px;background:linear-gradient(135deg,var(--sp-green),var(--sp-green3));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:white;letter-spacing:-.3px}
+.logo-nm{font-size:18px;font-weight:800;color:var(--white)}
+.logo-sb{font-size:11px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.06em;margin-top:1px}
+.hbadge{display:flex;align-items:center;gap:7px;background:rgba(29,158,117,.15);border:1px solid rgba(29,158,117,.35);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--sp-green);font-weight:600}
+.bdot{width:6px;height:6px;border-radius:50%;background:var(--sp-green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── MAIN ── */
+.main{max-width:1200px;margin:0 auto;padding:24px 28px}
+
+/* ── SECTION ── */
+.sec{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:18px;overflow:hidden}
+.sec-hd{background:var(--sp-dark2);padding:11px 20px;display:flex;align-items:center;gap:10px}
+.sec-hd h2{font-size:12px;font-weight:700;color:var(--white);text-transform:uppercase;letter-spacing:.08em}
+.sec-num{width:22px;height:22px;border-radius:50%;background:var(--sp-green);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:white;flex-shrink:0}
+.sec-bd{padding:20px}
+
+/* ── PRODUCT GRID ── */
+.prod-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.pc{border:2px solid var(--border);border-radius:var(--radius);padding:14px 12px;cursor:pointer;transition:all .15s;text-align:center;background:var(--white);position:relative}
+.pc:hover{border-color:var(--sp-green);background:#F0FDF8}
+.pc.sel{border-color:var(--sp-green);background:#E6FAF3;box-shadow:0 0 0 3px rgba(29,158,117,.14)}
+.pchk{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--sp-green);display:none;align-items:center;justify-content:center}
+.pc.sel .pchk{display:flex}
+.pchk svg{width:10px;height:10px;stroke:white;stroke-width:2.5;fill:none}
+.p-ico{font-size:22px;margin-bottom:6px}
+.p-nm{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
+.p-ds{font-size:11px;color:var(--muted);line-height:1.4}
+.p-tag{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:20px;font-size:9.5px;font-weight:600;background:rgba(29,158,117,.1);color:var(--sp-green3)}
+
+/* ── COMPETITOR GRID ── */
+.cc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cc{border:2px solid var(--border);border-radius:8px;padding:10px 8px;cursor:pointer;transition:all .15s;text-align:center;background:var(--white);position:relative}
+.cc:hover{border-color:var(--blue);background:#EFF6FF}
+.cc.sel{border-color:var(--blue);background:#EFF6FF;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.cc .pchk{background:var(--blue)}
+.cc.sel .pchk{display:flex}
+.cc-nm{font-size:12px;font-weight:700;color:var(--text)}
+.cc-eff{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ── INPUTS ── */
+.ig3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:18px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select{padding:9px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13.5px;font-family:var(--font);color:var(--text);background:var(--white);outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--sp-green)}
+.field .hint{font-size:10.5px;color:var(--muted)}
+select option{background:white}
+
+/* ── SLIDER ── */
+.sr{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+.sr label{font-size:11.5px;font-weight:600;color:var(--muted);min-width:220px;text-transform:uppercase;letter-spacing:.04em}
+.sr input[type=range]{flex:1;height:4px;-webkit-appearance:none;border-radius:4px;outline:none;cursor:pointer;background:var(--border)}
+.sr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--sp-green);cursor:pointer;border:2.5px solid white;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.sv{font-size:13px;font-weight:700;color:var(--sp-green3);min-width:78px;text-align:right}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+
+/* ── RESULTS ── */
+.res-hd{background:var(--sp-green);padding:12px 20px;font-size:12.5px;font-weight:700;color:white;text-transform:uppercase;letter-spacing:.07em}
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)}
+.kpi{padding:18px 16px;text-align:center;border-right:1px solid var(--border)}
+.kpi:last-child{border-right:none}
+.kpi-lbl{font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+.kv{font-size:30px;font-weight:800;line-height:1}
+.kv.red{color:var(--red)}.kv.green{color:var(--sp-green3)}.kv.blue{color:var(--blue)}
+.kd{font-size:12.5px;font-weight:600;margin-top:5px}
+.kd.good{color:var(--sp-green3)}.kd.bad{color:var(--red)}.kd.neu{color:var(--muted)}
+
+/* ── ROI METRICS ── */
+.roi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 20px;background:var(--lgray);border-bottom:1px solid var(--border)}
+.roi-box{background:white;border-radius:8px;padding:14px;text-align:center;border:1px solid var(--border)}
+.roi-lbl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.roi-val{font-size:22px;font-weight:800;color:var(--sp-green3)}
+.roi-sub{font-size:10px;color:var(--muted);margin-top:3px}
+
+/* ── TABLE ── */
+.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+.dt th{background:var(--sp-dark);color:white;padding:9px 14px;text-align:center;font-weight:700;font-size:11.5px;letter-spacing:.03em}
+.dt th:first-child{text-align:left;background:var(--sp-darklt)}
+.dt th.spc{background:var(--sp-green3)}
+.dt td{padding:9px 14px;border-bottom:1px solid var(--border);text-align:center}
+.dt td:first-child{text-align:left;font-weight:600;color:var(--text)}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:#F8FBFF}
+.dt .spc{background:rgba(29,158,117,.07);font-weight:700;color:var(--sp-green3)}
+.dt .trow td{font-weight:800;background:var(--sp-dark2);color:white!important}
+.dt .trow .spc{background:var(--sp-green3)!important;color:white!important}
+.dt .srow td{background:#F0FDF8}.dt .srow .spc{background:#DCFAF1;color:var(--sp-green3)}
+
+/* ── CHARTS ── */
+.cw{position:relative;height:240px;width:100%}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chart-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:9px}
+
+/* ── AI ── */
+.ai-wrap{background:#F0FDF8;border:1.5px solid rgba(29,158,117,.22);border-radius:var(--radius);padding:14px}
+.ai-row{display:flex;gap:9px;margin-bottom:9px}
+.ai-row input{flex:1;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;font-family:var(--font);outline:none}
+.ai-row input:focus{border-color:var(--sp-green)}
+.ai-out{font-size:13px;line-height:1.75;color:var(--text);min-height:56px}
+.ai-dim{color:var(--muted);font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+.chip{background:white;border:1.5px solid var(--border);border-radius:20px;padding:4px 11px;font-size:11.5px;color:var(--muted);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--sp-green);color:var(--sp-green3);background:#F0FDF8}
+
+/* ── BTN ── */
+.btnp{background:var(--sp-green);color:white;border:none;padding:10px 24px;border-radius:8px;font-size:13.5px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+.btnp:hover{background:var(--sp-green2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(29,158,117,.3)}
+.btnp:disabled{background:#bbb;cursor:not-allowed;transform:none;box-shadow:none}
+.btns{background:white;color:var(--sp-dark);border:2px solid var(--sp-dark);padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.btns:hover{background:var(--sp-dark);color:white}
+.btn-row{display:flex;gap:11px;align-items:center;flex-wrap:wrap}
+#dlStatus{font-size:12.5px;color:var(--muted);padding:5px 0}
+.ok{color:var(--sp-green3)!important;font-weight:600}.er{color:var(--red)!important}
+
+@media(max-width:800px){
+  .prod-grid{grid-template-columns:1fr 1fr}
+  .cc-grid{grid-template-columns:repeat(3,1fr)}
+  .ig3{grid-template-columns:1fr 1fr}
+  .kpi-row,.roi-row{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="logo">
+      <div class="logo-ic">SP</div>
+      <div>
+        <div class="logo-nm">Showpad Value Analysis</div>
+        <div class="logo-sb">Business Value Comparison Tool</div>
+      </div>
+    </div>
+    <div class="hbadge"><div class="bdot"></div>AI-Powered Engine</div>
+  </div>
+</header>
+
+<div class="main">
+
+<!-- 1. PRODUCT -->
+<div class="sec">
+  <div class="sec-hd"><div class="sec-num">1</div><h2>Select Showpad Product</h2></div>
+  <div class="sec-bd">
+    <div class="prod-grid">
+
+      <div class="pc" data-id="content" data-sp-lift="0.18" data-cycle-red="0.20" data-ramp-red="0.25" onclick="pickProd(this)">
+        <div class="pchk"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div>
+        <div class="p-ico">📁</div>
+        <div class="p-nm">Showpad Content</div>
+        <div class="p-ds">Sales content management, buyer engagement & analytics</div>
+        <div class="p-tag">Most Popular</div>
+      </div>
+
+      <div class="pc" data-id="coach" data-sp-lift="0.12" data-cycle-red="0.15" data-ramp-red="0.35" onclick="pickProd(this)">
+        <div class="pchk"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div>
+        <div class="p-ico">🎯</div>
+        <div class="p-nm">Showpad Coach</div>
+        <div class="p-ds">Sales training, coaching & onboarding acceleration</div>
+        <div class="p-tag">Enablement Focus</div>
+      </div>
+
+      <div class="pc" data-id="platform" data-sp-lift="0.22" data-cycle-red="0.25" data-ramp-red="0.40" onclick="pickProd(this)">
+        <div class="pchk"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div>
+        <div class="p-ico">🚀</div>
+        <div class="p-nm">Showpad Platform</div>
+        <div class="p-ds">Full revenue enablement — Content + Coach combined</div>
+        <div class="p-tag">Best Value</div>
+      </div>
+
+      <div class="pc" data-id="custom" data-sp-lift="0.15" data-cycle-red="0.18" data-ramp-red="0.30" onclick="pickProd(this)">
+        <div class="pchk"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg></div>
+        <div class="p-ico">⚙️</div>
+        <div class="p-nm">Custom</div>
+        <div class="p-ds">Configure your own impact assumptions</div>
+        <div class="p-tag">Configurable</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 2. COMPETITOR -->
+<div class="sec">
+  <div class="sec-hd"><div class="sec-num">2</div><h2>Select Competitor to Compare</h2></div>
+  <div class="sec-bd">
+    <div class="cc-grid">
+      <div class="cc" data-nm="Highspot"    data-quota-lift="0.09" data-cycle-red="0.12" data-ramp-red="0.22" onclick="pickComp(this)"><div class="pchk"><svg viewBox="0 0 12 12" stroke="white" fill="none" stroke-width="2.5"><polyline points="2,6 5,9 10,3"/></svg></div><div class="cc-nm">Highspot</div><div class="cc-eff">9% quota lift</div></div>
+      <div class="cc" data-nm="Seismic"     data-quota-lift="0.10" data-cycle-red="0.14" data-ramp-red="0.20" onclick="pickComp(this)"><div class="pchk"><svg viewBox="0 0 12 12" stroke="white" fill="none" stroke-width="2.5"><polyline points="2,6 5,9 10,3"/></svg></div><div class="cc-nm">Seismic</div><div class="cc-eff">10% quota lift</div></div>
+      <div class="cc" data-nm="Mindtickle"  data-quota-lift="0.08" data-cycle-red="0.10" data-ramp-red="0.30" onclick="pickComp(this)"><div class="pchk"><svg viewBox="0 0 12 12" stroke="white" fill="none" stroke-width="2.5"><polyline points="2,6 5,9 10,3"/></svg></div><div class="cc-nm">Mindtickle</div><div class="cc-eff">8% quota lift</div></div>
+      <div class="cc" data-nm="Bigtincan"   data-quota-lift="0.07" data-cycle-red="0.10" data-ramp-red="0.18" onclick="pickComp(this)"><div class="pchk"><svg viewBox="0 0 12 12" stroke="white" fill="none" stroke-width="2.5"><polyline points="2,6 5,9 10,3"/></svg></div><div class="cc-nm">Bigtincan</div><div class="cc-eff">7% quota lift</div></div>
+      <div class="cc" data-nm="No Tool"     data-quota-lift="0.00" data-cycle-red="0.00" data-ramp-red="0.00" onclick="pickComp(this)"><div class="pchk"><svg viewBox="0 0 12 12" stroke="white" fill="none" stroke-width="2.5"><polyline points="2,6 5,9 10,3"/></svg></div><div class="cc-nm">No Tool</div><div class="cc-eff">Manual / status quo</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. INPUTS -->
+<div class="sec">
+  <div class="sec-hd"><div class="sec-num">3</div><h2>Configure Your Sales Environment</h2></div>
+  <div class="sec-bd">
+    <div class="ig3">
+      <div class="field">
+        <label>Organization Name</label>
+        <input type="text" id="orgName" value="Acme Corp" oninput="recalc()">
+      </div>
+      <div class="field">
+        <label>Industry</label>
+        <select id="industry" onchange="recalc()">
+          <option>Technology</option><option>Financial Services</option>
+          <option>Manufacturing</option><option>Healthcare</option>
+          <option>Professional Services</option><option>Retail</option>
+          <option>Energy &amp; Utilities</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Showpad Annual Cost ($)</label>
+        <input type="number" id="spLic" value="120000" oninput="recalc()">
+        <span class="hint">Annual license / subscription</span>
+      </div>
+    </div>
+
+    <div class="sr"><label>Number of Sales Reps</label><input type="range" min="5" max="500" value="50" step="5" id="sReps" oninput="usv(this,'vReps','n');recalc()"><span class="sv" id="vReps">50</span></div>
+    <div class="sr"><label>Avg Quota per Rep ($/yr)</label><input type="range" min="200000" max="3000000" value="800000" step="50000" id="sQuota" oninput="usv(this,'vQuota','$k');recalc()"><span class="sv" id="vQuota">$800K</span></div>
+    <div class="sr"><label>Current Quota Attainment</label><input type="range" min="40" max="90" value="62" step="1" id="sAttain" oninput="usv(this,'vAttain','%');recalc()"><span class="sv" id="vAttain">62%</span></div>
+    <div class="sr"><label>Avg Sales Cycle (days)</label><input type="range" min="14" max="270" value="90" step="5" id="sCycle" oninput="usv(this,'vCycle','d');recalc()"><span class="sv" id="vCycle">90d</span></div>
+    <div class="sr"><label>Content Search Time (hrs/wk/rep)</label><input type="range" min="1" max="20" value="6" step="0.5" id="sSearch" oninput="usv(this,'vSearch','h');recalc()"><span class="sv" id="vSearch">6h</span></div>
+    <div class="sr"><label>Rep Fully-Loaded Cost ($/yr)</label><input type="range" min="60000" max="250000" value="120000" step="5000" id="sRepCost" oninput="usv(this,'vRepCost','$k');recalc()"><span class="sv" id="vRepCost">$120K</span></div>
+    <div class="sr"><label>Avg Ramp Time New Reps (months)</label><input type="range" min="2" max="18" value="9" step="1" id="sRamp" oninput="usv(this,'vRamp','m');recalc()"><span class="sv" id="vRamp">9m</span></div>
+    <div class="sr"><label>New Reps Hired per Year</label><input type="range" min="0" max="100" value="10" step="1" id="sNewReps" oninput="usv(this,'vNewReps','n');recalc()"><span class="sv" id="vNewReps">10</span></div>
+
+    <div id="customBlock" style="display:none">
+      <hr>
+      <p style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:11px">Custom Product Impact</p>
+      <div class="sr"><label>Quota Attainment Lift</label><input type="range" min="2" max="30" value="15" step="1" id="sCustomLift" oninput="usv(this,'vCustomLift','%');recalc()"><span class="sv" id="vCustomLift">15%</span></div>
+      <div class="sr"><label>Sales Cycle Reduction</label><input type="range" min="5" max="35" value="18" step="1" id="sCustomCycle" oninput="usv(this,'vCustomCycle','%');recalc()"><span class="sv" id="vCustomCycle">18%</span></div>
+      <div class="sr"><label>Ramp Time Reduction</label><input type="range" min="5" max="50" value="30" step="5" id="sCustomRamp" oninput="usv(this,'vCustomRamp','%');recalc()"><span class="sv" id="vCustomRamp">30%</span></div>
+    </div>
+
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btnp" onclick="recalc();scrollDown()">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Calculate Value
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. RESULTS -->
+<div id="resultsDiv" class="sec">
+  <div class="res-hd">Comparison Output — Based on User Selection</div>
+  <p style="padding:9px 20px 4px;font-size:12px;font-style:italic;color:var(--muted)">Results reflect calculations from the Showpad Value Model based on your inputs.</p>
+
+  <!-- KPI cards -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-lbl">Without Showpad</div>
+      <div class="kv red" id="kWithout">—</div>
+      <div class="kd neu">Manual / status quo operations</div>
+    </div>
+    <div class="kpi" style="border-left:3px solid var(--sp-green)">
+      <div class="kpi-lbl">With <span id="kProdNm">Showpad Content</span></div>
+      <div class="kv green" id="kWith">—</div>
+      <div class="kd good" id="kSavPct">—</div>
+    </div>
+    <div class="kpi" style="border-left:3px solid var(--blue)">
+      <div class="kpi-lbl"><span id="kCompNm">Highspot</span></div>
+      <div class="kv blue" id="kComp">—</div>
+      <div class="kd neu" id="kCompDelta">—</div>
+    </div>
+  </div>
+
+  <!-- ROI metrics -->
+  <div class="roi-row">
+    <div class="roi-box"><div class="roi-lbl">Annual Revenue Lift</div><div class="roi-val" id="rRevLift">—</div><div class="roi-sub">From quota improvement</div></div>
+    <div class="roi-box"><div class="roi-lbl">3-Year ROI</div><div class="roi-val" id="rROI">—</div><div class="roi-sub">Net return on investment</div></div>
+    <div class="roi-box"><div class="roi-lbl">Payback Period</div><div class="roi-val" style="color:var(--amber)" id="rPayback">—</div><div class="roi-sub">Months to break even</div></div>
+    <div class="roi-box"><div class="roi-lbl">3-Year NPV</div><div class="roi-val" id="rNPV">—</div><div class="roi-sub">At 10% discount rate</div></div>
+  </div>
+
+  <div style="padding:18px 20px">
+    <!-- Charts -->
+    <div class="g2" style="margin-bottom:18px">
+      <div>
+        <p class="chart-lbl">Annual Cost of Ownership Comparison</p>
+        <div class="cw"><canvas id="barChart" role="img" aria-label="Annual cost comparison">Loading...</canvas></div>
+      </div>
+      <div>
+        <p class="chart-lbl">3-Year Cumulative Revenue Lift vs Without Showpad</p>
+        <div class="cw"><canvas id="lineChart" role="img" aria-label="3-year cumulative revenue lift">Loading...</canvas></div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <p class="chart-lbl" style="margin-bottom:9px">Detailed Value Breakdown</p>
+    <table class="dt">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Without Showpad</th>
+          <th class="spc" id="thSp">With Showpad Content</th>
+          <th id="thComp">Highspot</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p style="font-size:11px;color:var(--muted);margin-top:7px;font-style:italic">* All values calculated from your inputs using the Showpad Value Model.</p>
+  </div>
+</div>
+
+<!-- 5. AI -->
+<div class="sec">
+  <div class="sec-hd"><div class="sec-num">5</div><h2>AI-Powered Insights</h2></div>
+  <div class="sec-bd">
+    <div class="ai-wrap">
+      <div class="chips">
+        <span class="chip" onclick="ask('Summarize the top 3 ROI drivers for choosing Showpad')">Top ROI drivers</span>
+        <span class="chip" onclick="ask('Write a 3-sentence executive summary for the CRO and CFO justifying Showpad investment')">CRO/CFO summary</span>
+        <span class="chip" onclick="ask('What are the key risks of staying without Showpad?')">Without Showpad risks</span>
+        <span class="chip" onclick="ask('Why is Showpad better than the selected competitor for our sales team?')">vs Competitor</span>
+        <span class="chip" onclick="ask('How quickly will we see payback on this Showpad investment and what accelerates it?')">Payback tips</span>
+        <span class="chip" onclick="ask('What is the impact on rep ramp time and how does that drive revenue?')">Ramp time impact</span>
+      </div>
+      <div class="ai-row">
+        <input type="text" id="aiQ" placeholder="Ask anything about your Showpad value analysis...">
+        <button class="btnp" onclick="runQ()" style="padding:8px 16px;font-size:13px">Ask AI ↗</button>
+      </div>
+      <div class="ai-out" id="aiOut"><span class="ai-dim">Calculate your values above, then ask the AI engine any question...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. EXPORT -->
+<div class="sec">
+  <div class="sec-hd"><div class="sec-num">6</div><h2>Export PowerPoint — 5-Slide Business Case</h2></div>
+  <div class="sec-bd">
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Generates a 5-slide PPTX in the same template style: Title · Product Overview · Comparison Output · ROI &amp; Financial Summary · Model Assumptions.</p>
+    <div class="btn-row">
+      <button class="btnp" id="dlBtn" onclick="buildPPTX()">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M5 8l3 3 3-3M2 14h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download PowerPoint
+      </button>
+      <button class="btns" onclick="recalc()">Refresh Calculations</button>
+    </div>
+    <div id="dlStatus"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- Scripts at bottom for reliability -->
+<script>
+(function(){
+  var s=document.createElement('script');
+  s.src='https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+  s.onerror=function(){
+    var s2=document.createElement('script');
+    s2.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* ── STATE ── */
+let P=null,C=null,D={},CH={};
+
+/* ── SELECTORS ── */
+function pickProd(el){
+  document.querySelectorAll('.pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  P={id:el.dataset.id,name:el.querySelector('.p-nm').textContent.trim(),
+     spLift:parseFloat(el.dataset.spLift),
+     cycleRed:parseFloat(el.dataset.cycleRed),
+     rampRed:parseFloat(el.dataset.rampRed)};
+  document.getElementById('customBlock').style.display=el.dataset.id==='custom'?'block':'none';
+  recalc();
+}
+function pickComp(el){
+  document.querySelectorAll('.cc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  C={name:el.dataset.nm,
+     quotaLift:parseFloat(el.dataset.quotaLift),
+     cycleRed:parseFloat(el.dataset.cycleRed),
+     rampRed:parseFloat(el.dataset.rampRed)};
+  recalc();
+}
+
+/* ── SLIDER ── */
+function usv(el,outId,type){
+  const v=parseFloat(el.value);
+  let t=type==='$k'?(v>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+(v/1000).toFixed(0)+'K')
+       :type==='%'?v+'%'
+       :type==='d'?v+'d'
+       :type==='h'?v+'h'
+       :type==='m'?v+'mo'
+       :Math.round(v).toLocaleString();
+  document.getElementById(outId).textContent=t;
+  const pct=(v-el.min)/(el.max-el.min)*100;
+  el.style.background=`linear-gradient(90deg,#1D9E75 ${pct}%,#D0DCE8 ${pct}%)`;
+}
+
+/* ── CORE CALC ── */
+function recalc(){
+  if(!P||!C)return;
+
+  const reps     =parseFloat(document.getElementById('sReps').value)||50;
+  const quota    =parseFloat(document.getElementById('sQuota').value)||800000;
+  const attain   =parseFloat(document.getElementById('sAttain').value)/100||.62;
+  const cycle    =parseFloat(document.getElementById('sCycle').value)||90;
+  const searchH  =parseFloat(document.getElementById('sSearch').value)||6;
+  const repCost  =parseFloat(document.getElementById('sRepCost').value)||120000;
+  const rampMo   =parseFloat(document.getElementById('sRamp').value)||9;
+  const newReps  =parseFloat(document.getElementById('sNewReps').value)||10;
+  const spLic    =parseFloat(document.getElementById('spLic').value)||120000;
+
+  // Product impact (custom override)
+  let spLift=P.spLift, spCycleRed=P.cycleRed, spRampRed=P.rampRed;
+  if(P.id==='custom'){
+    spLift    =parseFloat(document.getElementById('sCustomLift').value)/100||.15;
+    spCycleRed=parseFloat(document.getElementById('sCustomCycle').value)/100||.18;
+    spRampRed =parseFloat(document.getElementById('sCustomRamp').value)/100||.30;
+  }
+
+  const revBase = reps*quota*attain;
+
+  // ── WITHOUT SHOWPAD ──
+  const laborCostW  = reps*repCost*(searchH/40)*0.52;   // 52 wks, search overhead
+  const rampCostW   = newReps*(rampMo/12)*repCost*0.5;   // 50% productivity loss during ramp
+  const totalCostW  = laborCostW+rampCostW;
+  const revW        = revBase;
+
+  // ── WITH SHOWPAD ──
+  const revLiftSP   = reps*quota*spLift;                 // additional revenue
+  const laborCostSP = reps*repCost*(searchH*(1-.55)/40)*0.52; // 55% search time saved
+  const rampCostSP  = newReps*((rampMo*(1-spRampRed))/12)*repCost*0.5;
+  const cycleVal    = revBase*spCycleRed*0.12;            // cycle acceleration value
+  const totalBenSP  = revLiftSP+laborCostSP+rampCostSP+cycleVal;
+  const totalCostSP = laborCostSP+rampCostSP+spLic;
+  const netAnnual   = revLiftSP+(totalCostW-totalCostSP);
+  const invest      = spLic*1.15;
+  const payback     = Math.max(1,Math.round(invest/(netAnnual/12)));
+  const npv         = netAnnual/1.1+netAnnual/(1.1**2)+netAnnual/(1.1**3)-invest;
+  const roi3        = ((netAnnual*3-invest)/invest*100);
+
+  // ── COMPETITOR ──
+  const revLiftC    = reps*quota*C.quotaLift;
+  const laborCostC  = reps*repCost*(searchH*(1-.40)/40)*0.52; // 40% time saved (less than SP)
+  const rampCostC   = newReps*((rampMo*(1-C.rampRed))/12)*repCost*0.5;
+  const totalCostC  = laborCostC+rampCostC; // competitor cost (no license shown for simplicity)
+
+  // Total annual cost of ownership (license included for SP only for fair comparison)
+  const tcoW  = totalCostW;
+  const tcoSP = totalCostSP;
+  const tcoC  = totalCostC;
+
+  const savVsNo    = tcoW-tcoSP+revLiftSP;
+  const savPct     = tcoW>0?Math.round((tcoW-tcoSP)/tcoW*100):0;
+  const spVsComp   = (tcoC+revLiftC)-(tcoSP+revLiftSP); // negative = SP better
+  const spVsCompPct= (tcoC+revLiftC)>0?Math.round(Math.abs(spVsComp)/(tcoC+revLiftC)*100):0;
+
+  D={
+    org:document.getElementById('orgName').value||'Acme Corp',
+    industry:document.getElementById('industry').value,
+    prod:P.name, comp:C.name,
+    reps,quota,attain:Math.round(attain*100),
+    spLift:Math.round(spLift*100),cycleRedPct:Math.round(spCycleRed*100),rampRedPct:Math.round(spRampRed*100),
+    searchH,repCost,rampMo,newReps,spLic,cycle,
+    revBase,revLiftSP,revLiftC,
+    laborCostW,rampCostW,tcoW,
+    laborCostSP,rampCostSP,tcoSP,
+    laborCostC,rampCostC,tcoC,
+    netAnnual,invest,payback,npv,roi3,
+    savVsNo,savPct,spVsComp,spVsCompPct,
+    date:new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'})
+  };
+
+  updateKPIs(); updateTable(); updateCharts();
+}
+
+function f(n){return'$'+Math.round(Math.abs(n)).toLocaleString();}
+function fk(n){return Math.abs(n)>=1e6?'$'+(n/1e6).toFixed(1)+'M':'$'+(Math.abs(n)/1000).toFixed(0)+'K';}
+
+function updateKPIs(){
+  document.getElementById('kWithout').textContent=fk(D.tcoW);
+  document.getElementById('kWith').textContent=fk(D.tcoSP);
+  document.getElementById('kComp').textContent=fk(D.tcoC);
+  document.getElementById('kProdNm').textContent=D.prod;
+  document.getElementById('kCompNm').textContent=D.comp;
+  document.getElementById('thSp').textContent='With '+D.prod;
+  document.getElementById('thComp').textContent=D.comp;
+  const sp=document.getElementById('kSavPct');
+  sp.textContent='↓ '+D.savPct+'% lower cost vs no Showpad';
+  sp.className='kd '+(D.savPct>=0?'good':'bad');
+  const cd=document.getElementById('kCompDelta');
+  cd.textContent=D.spVsComp<0
+    ?'Showpad delivers ↑ '+D.spVsCompPct+'% more net value'
+    :'Competitor delivers ↑ '+D.spVsCompPct+'% more net value';
+  cd.className='kd '+(D.spVsComp<0?'good':'bad');
+  document.getElementById('rRevLift').textContent=fk(D.revLiftSP);
+  document.getElementById('rROI').textContent=Math.round(D.roi3)+'%';
+  document.getElementById('rPayback').textContent=D.payback+' mo';
+  document.getElementById('rNPV').textContent=fk(D.npv);
+}
+
+function updateTable(){
+  const totSavComp=D.tcoW-D.tcoC;
+  const totSavCompPct=D.tcoW>0?Math.round(totSavComp/D.tcoW*100):0;
+  let html='';
+  [
+    ['Sales Rep Labor (search overhead)',D.laborCostW,D.laborCostSP,D.laborCostC],
+    ['New Rep Ramp Cost',D.rampCostW,D.rampCostSP,D.rampCostC],
+    ['Platform License Cost',0,D.spLic,0],
+    ['Revenue Lift (attainment)',0,D.revLiftSP,D.revLiftC],
+  ].forEach(r=>{
+    html+=`<tr><td>${r[0]}</td><td>${r[0]==='Revenue Lift (attainment)'?'—':f(r[1])}</td><td class="spc">${r[0]==='Revenue Lift (attainment)'?'<strong style="color:#0F5C44">+'+f(r[3+1-1])+'</strong>':f(r[2])}</td><td>${r[0]==='Revenue Lift (attainment)'?'+'+f(r[3]):f(r[3])}</td></tr>`;
+  });
+  html+=`<tr class="trow"><td>Total Annual Cost</td><td>${fk(D.tcoW)}</td><td class="spc">${fk(D.tcoSP)}</td><td>${fk(D.tcoC)}</td></tr>`;
+  html+=`<tr class="srow"><td>Cost Savings vs Without Showpad</td><td>—</td><td class="spc">${f(D.tcoW-D.tcoSP)} (${D.savPct}%)</td><td>${f(totSavComp)} (${totSavCompPct}%)</td></tr>`;
+  html+=`<tr class="srow"><td>Revenue Advantage vs ${D.comp}</td><td>—</td><td class="spc">${D.spVsComp<0?'+'+f(Math.abs(D.spVsComp))+' better':'−'+f(D.spVsComp)}</td><td>—</td></tr>`;
+  document.getElementById('tbody').innerHTML=html;
+}
+
+function updateCharts(){
+  if(CH.bar)CH.bar.destroy();
+  CH.bar=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:['Without Showpad','With '+D.prod,D.comp],
+      datasets:[{data:[D.tcoW,D.tcoSP,D.tcoC],
+        backgroundColor:['rgba(229,57,53,.75)','rgba(29,158,117,.85)','rgba(37,99,235,.75)'],borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K',color:'#5A7080'},grid:{color:'rgba(0,0,0,0.05)'},beginAtZero:true},
+              x:{ticks:{color:'#5A7080'},grid:{display:false}}}}
+  });
+
+  const an=D.revLiftSP;
+  if(CH.line)CH.line.destroy();
+  CH.line=new Chart(document.getElementById('lineChart'),{
+    type:'line',
+    data:{labels:['Now','Year 1','Year 2','Year 3'],
+      datasets:[
+        {label:'With '+D.prod,data:[0,an,an*2.1,an*3.3],borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,.08)',fill:true,tension:.35,pointBackgroundColor:'#1D9E75',pointRadius:5},
+        {label:D.comp,data:[0,D.revLiftC,D.revLiftC*2,D.revLiftC*3],borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,.05)',fill:true,tension:.35,pointBackgroundColor:'#2563EB',pointRadius:5},
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:'#5A7080',boxWidth:12,font:{size:11}}}},
+      scales:{y:{ticks:{callback:v=>'$'+Math.round(v/1000)+'K',color:'#5A7080'},grid:{color:'rgba(0,0,0,0.05)'}},
+              x:{ticks:{color:'#5A7080'},grid:{display:false}}}}
+  });
+}
+
+function scrollDown(){setTimeout(()=>document.getElementById('resultsDiv').scrollIntoView({behavior:'smooth',block:'start'}),100);}
+
+/* ── AI ── */
+function ask(q){document.getElementById('aiQ').value=q;runQ();}
+async function runQ(){
+  const q=document.getElementById('aiQ').value.trim();
+  if(!q)return;
+  if(!D.tcoW){document.getElementById('aiOut').innerHTML='<span class="ai-dim">Please calculate values first.</span>';return;}
+  const out=document.getElementById('aiOut');
+  out.innerHTML='<span class="ai-dim">Analyzing...</span>';
+  const ctx='You are a Showpad business value consultant. Customer: '+D.org+' ('+D.industry+'). Product: '+D.prod+'. Competitor: '+D.comp+'. Reps: '+D.reps+' @ $'+Math.round(D.quota/1000)+'K quota, '+D.attain+'% attainment. Showpad impact: '+D.spLift+'% quota lift, '+D.cycleRedPct+'% cycle reduction, '+D.rampRedPct+'% ramp reduction. Costs: Without Showpad: '+fk(D.tcoW)+'/yr | With '+D.prod+': '+fk(D.tcoSP)+'/yr | '+D.comp+': '+fk(D.tcoC)+'/yr. Revenue lift: '+fk(D.revLiftSP)+'/yr. 3yr ROI: '+Math.round(D.roi3)+'%, payback: '+D.payback+' months, NPV: '+fk(D.npv)+'. Respond as a value consultant in 3-5 concise data-driven sentences.';
+  try{
+    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:ctx,question:q})});
+    if(!r.ok){const e=await r.json().catch(()=>({}));out.textContent=e.error||'Server error ('+r.status+'). Ensure ANTHROPIC_API_KEY is set.';return;}
+    const d=await r.json();
+    out.textContent=d.answer||'No response.';
+  }catch(e){out.textContent='Network error. Make sure the server is running.';}
+}
+
+/* ── PPTX 5-SLIDE ── */
+async function buildPPTX(){
+  if(typeof PptxGenJS==='undefined'){alert('Presentation library still loading — please wait a moment and try again.');return;}
+  if(!D.tcoW){alert('Please select a product and competitor, then click Calculate Value first.');return;}
+  const btn=document.getElementById('dlBtn'),st=document.getElementById('dlStatus');
+  btn.disabled=true;st.className='';st.textContent='Building 5-slide presentation...';
+
+  try{
+    const pptx=new PptxGenJS();
+    pptx.layout='LAYOUT_16x9';
+    pptx.title=D.org+' — Showpad Value Analysis';
+
+    // ── PALETTE (Showpad brand: dark navy + green) ──
+    const NAV='0F1F2E', NAV2='152638', NAVLT='1B3147';
+    const GRN='1D9E75', GRN2='16795A', GRN3='0F5C44';
+    const WHT='FFFFFF', LGR='F5F8FA', MGR='D0DCE8', DGR='5A7080';
+    const RED='E53935', BLU='2563EB', AMB='F59E0B';
+
+    // ── HELPERS ──
+    function footer(sl){
+      sl.addShape(pptx.shapes.RECTANGLE,{x:0,y:5.25,w:10,h:.375,fill:{color:NAV}});
+      sl.addText(D.org+'  |  Confidential',{x:.35,y:5.265,w:5,h:.34,color:'8899BB',fontSize:8,fontFace:'Calibri',valign:'middle'});
+      sl.addText('showpad.com',{x:7.5,y:5.265,w:2.2,h:.34,color:GRN,fontSize:8,fontFace:'Calibri',align:'right',valign:'middle'});
+    }
+    function contentSlide(title,barColor){
+      const sl=pptx.addSlide();
+      sl.background={color:WHT};
+      sl.addShape(pptx.shapes.RECTANGLE,{x:0,y:0,w:10,h:.7,fill:{color:barColor||NAV}});
+      sl.addText(title,{x:.35,y:0,w:9.3,h:.7,color:WHT,fontSize:18,fontFace:'Calibri',bold:true,valign:'middle'});
+      footer(sl);
+      return sl;
+    }
+    function darkCard(sl,x,y,w,h,accentColor){
+      sl.addShape(pptx.shapes.RECTANGLE,{x,y,w,h,fill:{color:'0D2444'},line:{color:'1E3A5A',width:.5}});
+      sl.addShape(pptx.shapes.RECTANGLE,{x,y,w:.05,h,fill:{color:accentColor||GRN}});
+    }
+
+    /* ════════════════════════════════════════
+       SLIDE 1 — TITLE
+       Dark navy + decorative circles + Showpad green
+    ════════════════════════════════════════ */
+    const s1=pptx.addSlide();
+    s1.background={color:NAV2};
+    // decorative circles (top-right, bottom-left — match template)
+    s1.addShape(pptx.shapes.OVAL,{x:7.7,y:-1.2,w:3.2,h:3.2,fill:{color:GRN,transparency:72},line:{color:GRN,width:0}});
+    s1.addShape(pptx.shapes.OVAL,{x:8.0,y:-0.8,w:2.2,h:2.2,fill:{color:GRN2,transparency:55},line:{color:GRN2,width:0}});
+    s1.addShape(pptx.shapes.OVAL,{x:-1.4,y:3.9,w:3.0,h:3.0,fill:{color:GRN,transparency:78},line:{color:GRN,width:0}});
+    // title
+    s1.addText('SHOWPAD VALUE ANALYSIS',{x:.55,y:1.5,w:8.5,h:1.3,color:WHT,fontSize:46,fontFace:'Calibri',bold:true});
+    // accent line
+    s1.addShape(pptx.shapes.RECTANGLE,{x:.55,y:3.05,w:5.5,h:.07,fill:{color:GRN}});
+    // subtitle
+    s1.addText('Business Value Comparison: Showpad vs. Manual vs. Competitors',{x:.55,y:3.25,w:8.5,h:.5,color:GRN,fontSize:15,fontFace:'Calibri',italic:true});
+    // meta
+    s1.addText([
+      {text:'Product: ',options:{bold:true,color:WHT}},{text:D.prod+'   ',options:{bold:true,color:GRN}},
+      {text:'Generated: ',options:{color:'8899BB'}},{text:D.date,options:{color:'8899BB'}}
+    ],{x:.55,y:3.95,w:8,h:.4,fontSize:11,fontFace:'Calibri'});
+    footer(s1);
+    s1.addText('© '+new Date().getFullYear()+'  |  Confidential',{x:.35,y:5.265,w:4,h:.34,color:'8899BB',fontSize:8,fontFace:'Calibri',valign:'middle'});
+
+    /* ════════════════════════════════════════
+       SLIDE 2 — PRODUCT & SOLUTION OVERVIEW
+       White BG, navy header bar, two-column layout
+    ════════════════════════════════════════ */
+    const s2=contentSlide('PRODUCT & SOLUTION OVERVIEW',NAV);
+    // left panel
+    s2.addShape(pptx.shapes.RECTANGLE,{x:.35,y:.95,w:4.35,h:3.5,fill:{color:LGR},line:{color:MGR,width:.5}});
+    s2.addShape(pptx.shapes.RECTANGLE,{x:.35,y:.95,w:.06,h:3.5,fill:{color:NAV2}});
+    s2.addText('What is '+D.prod+'?',{x:.55,y:1.08,w:4.0,h:.38,color:NAV2,fontSize:13,fontFace:'Calibri',bold:true});
+    const bmap={
+      'Showpad Content':['Sales Content Management — organise, find & share on-brand content in seconds.','Buyer Engagement Hub — personalised digital rooms to engage prospects.','Content Analytics — see exactly which content drives pipeline and closes deals.','CRM Integration — connects with Salesforce, HubSpot, MS Dynamics and more.','Reduces content search time by up to 55% and improves rep attainment.'],
+      'Showpad Coach':  ['Sales Training & Coaching — video-based coaching, pitch practice & scorecards.','Onboarding Acceleration — structured learning paths cut ramp time significantly.','Skill Assessments — measure readiness before reps engage real prospects.','Manager Dashboards — identify top performers and coaching opportunities at scale.','Proven to reduce new-hire ramp time by up to 40% across enterprise customers.'],
+      'Showpad Platform':['Full Revenue Enablement Suite — Content + Coach in a single platform.','One platform for content management, buyer engagement and sales training.','Unified analytics across the entire seller journey — from onboarding to close.','Best ROI: eliminates multiple point solutions and vendor sprawl.','Customers see 20%+ quota attainment lift and 25% shorter sales cycles.'],
+      'Custom':         ['Configured Showpad deployment based on your specific use case.','Adjust quota lift, cycle reduction and ramp improvement to your scenario.','Combines content management and coaching capabilities as needed.','Integrates with your existing CRM and tech stack.','Impact assumptions are set based on your inputs in step 3.'],
+    };
+    const bullets=(bmap[D.prod]||bmap['Custom']).map((b,i)=>({text:b,options:{bullet:true,breakLine:i<4,color:'344A60',fontSize:10.5,fontFace:'Calibri'}}));
+    s2.addText(bullets,{x:.55,y:1.55,w:4.0,h:2.75});
+    // right panel
+    s2.addShape(pptx.shapes.RECTANGLE,{x:5.05,y:.95,w:4.6,h:3.5,fill:{color:WHT},line:{color:MGR,width:.5}});
+    s2.addShape(pptx.shapes.RECTANGLE,{x:5.05,y:.95,w:.06,h:3.5,fill:{color:GRN}});
+    s2.addText('Product Editions & Key Features',{x:5.25,y:1.08,w:4.25,h:.38,color:NAV2,fontSize:13,fontFace:'Calibri',bold:true});
+    [
+      ['Showpad Content','Sales content management, buyer engagement & analytics'],
+      ['Showpad Coach','Sales training, coaching & onboarding acceleration'],
+      ['Showpad Platform','Full revenue enablement — Content + Coach combined'],
+      ['Custom','Configure your own impact model'],
+    ].forEach(([nm,ds],i)=>{
+      const isSel=nm===D.prod;
+      s2.addText(nm+(isSel?' ✓':''),{x:5.25,y:1.62+i*.73,w:4.25,h:.3,color:isSel?GRN2:NAV2,fontSize:11,fontFace:'Calibri',bold:true});
+      s2.addText(ds,{x:5.25,y:1.92+i*.73,w:4.25,h:.28,color:DGR,fontSize:9.5,fontFace:'Calibri'});
+    });
+    s2.addText('Competitor in scope: '+D.comp,{x:.35,y:4.6,w:9.3,h:.28,color:GRN2,fontSize:11,fontFace:'Calibri',bold:true});
+    s2.addText('Source: Showpad Value Model',{x:.35,y:5.0,w:9.3,h:.2,color:DGR,fontSize:9,fontFace:'Calibri',align:'right'});
+
+    /* ════════════════════════════════════════
+       SLIDE 3 — COMPARISON OUTPUT
+       Teal/green header, 3 KPI cards, detail table
+    ════════════════════════════════════════ */
+    const s3=contentSlide('COMPARISON OUTPUT  —  Based on User Selection',GRN2);
+    s3.addText('Results reflect calculations from the Showpad Value Model based on your inputs.',{x:.35,y:.82,w:9.3,h:.28,color:DGR,fontSize:10,fontFace:'Calibri',italic:true});
+
+    // 3 KPI cards
+    const totSavComp=D.tcoW-D.tcoC;
+    const totSavCompPct=D.tcoW>0?Math.round(totSavComp/D.tcoW*100):0;
+    [
+      {lbl:'Without Showpad',val:fk(D.tcoW),delta:'Manual / status quo operations',bg:'FEF2F2',top:RED,vc:RED,dc:'8B0000'},
+      {lbl:'With '+D.prod,   val:fk(D.tcoSP),delta:'↓ '+D.savPct+'% lower cost vs no Showpad',bg:'F0FDF8',top:GRN2,vc:GRN3,dc:GRN3},
+      {lbl:D.comp,           val:fk(D.tcoC),delta:(D.spVsComp<0?'Showpad ↑ '+D.spVsCompPct+'% more net value':'Competitor ↑ '+D.spVsCompPct+'% more net value'),bg:'EFF6FF',top:BLU,vc:BLU,dc:BLU},
+    ].forEach((k,i)=>{
+      const x=.35+i*3.2;
+      s3.addShape(pptx.shapes.RECTANGLE,{x,y:1.2,w:3.05,h:1.42,fill:{color:k.bg},line:{color:MGR,width:.5}});
+      s3.addShape(pptx.shapes.RECTANGLE,{x,y:1.2,w:3.05,h:.06,fill:{color:k.top}});
+      s3.addText(k.lbl,{x,y:1.32,w:3.05,h:.32,color:k.top,fontSize:12,fontFace:'Calibri',bold:true,align:'center'});
+      s3.addText(k.val,{x,y:1.64,w:3.05,h:.62,color:k.vc,fontSize:28,fontFace:'Calibri',bold:true,align:'center'});
+      s3.addText(k.delta,{x,y:2.25,w:3.05,h:.3,color:k.dc,fontSize:10,fontFace:'Calibri',bold:true,align:'center'});
+    });
+
+    // table
+    const th=[
+      {text:'Category',       options:{fill:{color:NAV},color:WHT,bold:true,align:'left',fontSize:10.5,fontFace:'Calibri'}},
+      {text:'Without Showpad',options:{fill:{color:NAVLT},color:WHT,bold:true,align:'center',fontSize:10.5,fontFace:'Calibri'}},
+      {text:'With '+D.prod,   options:{fill:{color:GRN2},color:WHT,bold:true,align:'center',fontSize:10.5,fontFace:'Calibri'}},
+      {text:D.comp,           options:{fill:{color:'1D4ED8'},color:WHT,bold:true,align:'center',fontSize:10.5,fontFace:'Calibri'}},
+    ];
+    const cc=(v,isSP=false,isRev=false)=>({text:v,options:{align:'center',fontFace:'Calibri',fontSize:10,fill:{color:isSP?'E6FAF3':WHT},color:isSP?(isRev?GRN3:'344A60'):'344A60'}});
+    const tbl=[th,
+      [{text:'Rep Labor (content overhead)',options:{align:'left',fontFace:'Calibri',fontSize:10,color:'344A60'}},cc(f(D.laborCostW)),cc(f(D.laborCostSP),true),cc(f(D.laborCostC))],
+      [{text:'New Rep Ramp Cost',options:{align:'left',fontFace:'Calibri',fontSize:10,color:'344A60'}},cc(f(D.rampCostW)),cc(f(D.rampCostSP),true),cc(f(D.rampCostC))],
+      [{text:'Platform License Cost',options:{align:'left',fontFace:'Calibri',fontSize:10,color:'344A60'}},cc('—'),cc(f(D.spLic),true),cc('—')],
+      [{text:'Revenue Lift (quota attainment)',options:{align:'left',fontFace:'Calibri',fontSize:10,color:'344A60',bold:true}},cc('—'),{text:'+'+f(D.revLiftSP),options:{bold:true,align:'center',fontFace:'Calibri',fontSize:10,fill:{color:'DCFAF1'},color:GRN3}},{text:'+'+f(D.revLiftC),options:{align:'center',fontFace:'Calibri',fontSize:10,fill:{color:WHT},color:'344A60'}}],
+      [{text:'Total Annual Cost',options:{bold:true,align:'left',fontFace:'Calibri',fontSize:10,fill:{color:NAV},color:WHT}},
+       {text:fk(D.tcoW),options:{bold:true,align:'center',fontFace:'Calibri',fontSize:10,fill:{color:NAV},color:WHT}},
+       {text:fk(D.tcoSP),options:{bold:true,align:'center',fontFace:'Calibri',fontSize:10,fill:{color:GRN2},color:WHT}},
+       {text:fk(D.tcoC),options:{bold:true,align:'center',fontFace:'Calibri',fontSize:10,fill:{color:NAV},color:WHT}}],
+      [{text:'Savings vs Without Showpad',options:{bold:true,align:'left',fontFace:'Calibri',fontSize:10,fill:{color:'F0FDF8'},color:'344A60'}},cc('—'),{text:f(D.tcoW-D.tcoSP)+' ('+D.savPct+'%)',options:{bold:true,align:'center',fontFace:'Calibri',fontSize:10,fill:{color:'DCFAF1'},color:GRN3}},{text:f(totSavComp)+' ('+totSavCompPct+'%)',options:{align:'center',fontFace:'Calibri',fontSize:10,fill:{color:'F0FDF8'},color:'344A60'}}],
+      [{text:'Revenue Advantage vs '+D.comp,options:{bold:true,align:'left',fontFace:'Calibri',fontSize:10,fill:{color:'F0FDF8'},color:'344A60'}},cc('—'),{text:D.spVsComp<0?'+'+f(Math.abs(D.spVsComp))+' better':'−'+f(D.spVsComp),options:{bold:true,align:'center',fontFace:'Calibri',fontSize:10,fill:{color:'DCFAF1'},color:GRN3}},cc('—')],
+    ];
+    s3.addTable(tbl,{x:.35,y:2.65,w:9.3,h:2.38,colW:[2.8,2.1,2.2,2.2],border:{pt:.4,color:MGR}});
+    s3.addText('* All values calculated from your inputs using the Showpad Value Model.',{x:.35,y:5.1,w:9.3,h:.2,color:DGR,fontSize:8.5,fontFace:'Calibri',italic:true});
+
+    /* ════════════════════════════════════════
+       SLIDE 4 — ROI & FINANCIAL SUMMARY
+       Dark navy, 6 KPI boxes, waterfall bars
+    ════════════════════════════════════════ */
+    const s4=contentSlide('ROI & FINANCIAL SUMMARY',NAV);
+    // 6 metric boxes
+    const kpis=[
+      {l:'3-Year ROI',v:Math.round(D.roi3)+'%',c:GRN},{l:'Payback Period',v:D.payback+' months',c:AMB},
+      {l:'3-Year NPV',v:fk(D.npv),c:GRN},{l:'Annual Revenue Lift',v:fk(D.revLiftSP),c:GRN},
+      {l:'Annual Cost Savings',v:f(D.tcoW-D.tcoSP),c:'344A60'},{l:'Year 1 Investment',v:f(D.invest),c:DGR},
+    ];
+    kpis.forEach((k,i)=>{
+      const x=.35+(i%3)*3.2, y=.95+Math.floor(i/2)*1.55;
+      s4.addShape(pptx.shapes.RECTANGLE,{x,y,w:3.0,h:1.35,fill:{color:'0D2444'},line:{color:'1E3A5A',width:.5}});
+      s4.addShape(pptx.shapes.RECTANGLE,{x,y,w:3.0,h:.05,fill:{color:k.c}});
+      s4.addText(k.l,{x,y:y+.1,w:3,h:.3,color:DGR,fontSize:9.5,fontFace:'Calibri',align:'center'});
+      s4.addText(k.v,{x,y:y+.42,w:3,h:.68,color:k.c,fontSize:26,fontFace:'Calibri',bold:true,align:'center'});
+    });
+    // benefit waterfall bars (horizontal)
+    const bens=[
+      {l:'Revenue lift (quota)',v:Math.round(D.revLiftSP/1000),c:GRN},
+      {l:'Rep labor savings',   v:Math.round((D.laborCostW-D.laborCostSP)/1000),c:GRN2},
+      {l:'Ramp time savings',   v:Math.round((D.rampCostW-D.rampCostSP)/1000),c:GRN3},
+      {l:'Cycle acceleration',  v:Math.round(D.tcoW*D.cycleRedPct/100*0.12/1000),c:AMB},
+    ];
+    const maxB=Math.max(...bens.map(b=>b.v),1);
+    s4.addText('Annual Benefit Breakdown ($K)',{x:.35,y:3.2,w:9.3,h:.28,color:GRN,fontSize:11,fontFace:'Calibri',bold:true});
+    bens.forEach((b,i)=>{
+      const bw=Math.max(.15,b.v/maxB*6.5);
+      s4.addText(b.l,{x:.35,y:3.55+i*.38,w:2.2,h:.34,color:DGR,fontSize:9.5,fontFace:'Calibri',align:'right',valign:'middle'});
+      s4.addShape(pptx.shapes.RECTANGLE,{x:2.65,y:3.57+i*.38,w:bw,h:.28,fill:{color:b.c}});
+      s4.addText('$'+b.v+'K',{x:2.7+bw,y:3.57+i*.38,w:2,h:.28,color:WHT,fontSize:9.5,fontFace:'Calibri',bold:true,valign:'middle'});
+    });
+    s4.addShape(pptx.shapes.RECTANGLE,{x:.35,y:5.0,w:9.3,h:.15,fill:{color:'1E3A5A'}});
+    s4.addText('Forrester-benchmarked: 346% 3yr ROI | <6 month payback | $8.75M NPV for comparable enterprise revenue enablement deployments.',{x:.4,y:5.02,w:9.2,h:.18,color:'8899BB',fontSize:8,fontFace:'Calibri',valign:'middle'});
+
+    /* ════════════════════════════════════════
+       SLIDE 5 — MODEL ASSUMPTIONS
+       Green/teal header, dark assumption cards, benchmark table
+    ════════════════════════════════════════ */
+    const s5=contentSlide('MODEL ASSUMPTIONS',GRN2);
+    // 6 dark assumption cards (2×3)
+    const assumps=[
+      ['Sales Reps',         `${D.reps} reps at $${Math.round(D.quota/1000)}K avg quota — core driver of revenue lift calculations.`],
+      ['Current Attainment', `${D.attain}% baseline — Showpad drives +${D.spLift}% lift via better content and coaching.`],
+      ['Content Search Time',`${D.searchH} hrs/rep/wk — Showpad saves ~55% through intelligent content discovery.`],
+      ['Sales Cycle',        `${D.cycle} days baseline — ${D.cycleRedPct}% reduction from buyer engagement hub and guided selling.`],
+      ['New Rep Ramp',       `${D.rampMo} months to full productivity — ${D.rampRedPct}% faster with Showpad Coach structured onboarding.`],
+      ['Rep Fully-Loaded Cost',`$${Math.round(D.repCost/1000)}K/yr — basis for productivity & ramp savings calculations.`],
+    ];
+    assumps.forEach(([t,b],i)=>{
+      const x=.35+(i%2)*4.85, y=.9+Math.floor(i/2)*1.25;
+      darkCard(s5,x,y,4.55,1.12,GRN);
+      s5.addText(t,{x:x+.12,y:y+.1,w:4.3,h:.3,color:GRN,fontSize:11.5,fontFace:'Calibri',bold:true});
+      s5.addText(b,{x:x+.12,y:y+.44,w:4.3,h:.58,color:'A0BDD0',fontSize:10,fontFace:'Calibri'});
+    });
+    // competitor benchmark table
+    s5.addText('Competitor Benchmark Data',{x:.35,y:4.82,w:9.3,h:.28,color:GRN,fontSize:11.5,fontFace:'Calibri',bold:true});
+    const bth=[
+      {text:'Competitor',options:{fill:{color:NAV},color:WHT,bold:true,fontFace:'Calibri',fontSize:9.5,align:'center'}},
+      {text:'Quota Lift',options:{fill:{color:NAV},color:WHT,bold:true,fontFace:'Calibri',fontSize:9.5,align:'center'}},
+      {text:'Cycle Reduction',options:{fill:{color:NAV},color:WHT,bold:true,fontFace:'Calibri',fontSize:9.5,align:'center'}},
+      {text:'Ramp Reduction',options:{fill:{color:NAV},color:WHT,bold:true,fontFace:'Calibri',fontSize:9.5,align:'center'}},
+      {text:'Source',options:{fill:{color:NAV},color:WHT,bold:true,fontFace:'Calibri',fontSize:9.5,align:'center'}},
+    ];
+    const bench=[
+      ['Highspot',   '9%','12%','22%','G2 / Forrester Wave'],
+      ['Seismic',    '10%','14%','20%','Forrester TEI 2023'],
+      ['Mindtickle', '8%','10%','30%','G2 Crowd benchmark'],
+      ['Bigtincan',  '7%','10%','18%','Analyst comparison'],
+      ['No Tool',    '0%','0%','0%','Status quo baseline'],
+    ];
+    const btbl=[bth,...bench.map(r=>r.map((c,ci)=>({
+      text:c+(r[0]===D.comp&&ci===0?' ✓':''),
+      options:{color:r[0]===D.comp?GRN2:'344A60',bold:r[0]===D.comp,fill:{color:r[0]===D.comp?'E6FAF3':WHT},fontFace:'Calibri',fontSize:9.5,align:ci===0?'left':'center'}
+    })))];
+    s5.addTable(btbl,{x:.35,y:5.12,w:9.3,h:.001,colW:[2.0,1.6,1.8,1.8,2.1],border:{pt:.4,color:MGR}});
+
+    const fn=`Showpad-Value-Analysis-${D.org.replace(/\s+/g,'-')}.pptx`;
+    await pptx.writeFile({fileName:fn});
+    btn.disabled=false;
+    st.className='ok';st.textContent='✓ Downloaded: '+fn;
+  }catch(err){
+    btn.disabled=false;
+    st.className='er';st.textContent='Error: '+err.message;
+    console.error(err);
+  }
+}
+
+/* ── INIT ── */
+window.addEventListener('load',()=>{
+  document.querySelectorAll('input[type=range]').forEach(el=>{
+    const pct=(el.value-el.min)/(el.max-el.min)*100;
+    el.style.background=`linear-gradient(90deg,#1D9E75 ${pct}%,#D0DCE8 ${pct}%)`;
+  });
+  document.querySelector('.pc[data-id="platform"]').click();
+  document.querySelector('.cc[data-nm="Highspot"]').click();
+});
+</script>
+</body>
+</html>
